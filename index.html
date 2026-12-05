@@ -140,6 +140,7 @@
     <p class="note">There is no public internet address. A Tailscale invite comes from the server admin in private. This page is not an invite. The import below only works while Tailscale is connected.</p>
 
     <h2>Bring your own profile</h2>
+    <p class="note server-page-hint">Import and download talk to the server directly, and browsers often block that from this GitHub page. Use the server's copy of this page instead: <a href="https://jianq-7900xtx.tail4219b.ts.net:6970/">jianq-7900xtx.tail4219b.ts.net:6970</a> on Tailscale, or <a href="https://192.168.0.12:6970/">192.168.0.12:6970</a> on the home network. If the browser shows a certificate warning there, accept it once.</p>
     <ol>
       <li>Install SPT, then extract the client mod pack below into that folder. Start your own SPT once so the profile is saved, then close your local server and the game.</li>
       <li>Connect Tailscale. Profile import is <code>jianq-7900xtx.tail4219b.ts.net:6970</code>, not the game port <code>6969</code>. The first time, <a class="health-link" href="https://jianq-7900xtx.tail4219b.ts.net:6970/health">open the import connection</a> and accept the certificate. Then choose your own file from <code>SPT/user/profiles</code>. The file name is your profile id. Leave every other file there.</li>
@@ -156,6 +157,7 @@
 
     <h2>Download your latest profile</h2>
     <p>Pick your username, or start typing and choose it from the list. The download is the last copy the server saved for that name.</p>
+    <p class="note server-page-hint">If the download says it cannot reach the server, use the server's copy of this page linked above.</p>
     <form id="download-form">
       <input id="download-username" type="text" maxlength="32" list="profile-names" required>
       <datalist id="profile-names"></datalist>
@@ -251,6 +253,24 @@
       document.querySelectorAll(".health-link").forEach((link) => {
         link.href = "/health";
       });
+      document.querySelectorAll(".server-page-hint").forEach((node) => {
+        node.hidden = true;
+      });
+    }
+
+    function showActionUnreachable(node) {
+      if (onServer) {
+        node.textContent = "The server did not answer. Reload this page and try again.";
+        return;
+      }
+      const link = (href, text) => Object.assign(document.createElement("a"), { href: href, textContent: text });
+      node.replaceChildren(
+        "Your browser could not reach the server from this GitHub page. Open ",
+        link(serverPage + "/", "the server's copy of this page"),
+        " on Tailscale, or ",
+        link("https://192.168.0.12:6970/", "192.168.0.12:6970"),
+        " on the home network. Accept the certificate if asked, then try there."
+      );
     }
 
     const unreachable = onServer
@@ -505,7 +525,7 @@
         }
         result.textContent = payload.message || payload.error || "Import did not finish.";
       } catch (error) {
-        result.textContent = unreachable;
+        showActionUnreachable(result);
       }
     });
 
@@ -533,11 +553,14 @@
         const link = document.createElement("a");
         link.href = URL.createObjectURL(blob);
         link.download = match ? match[1] : "profile.json";
+        document.body.append(link);
         link.click();
-        URL.revokeObjectURL(link.href);
+        link.remove();
+        // Revoking right after click() cancels the download in some browsers.
+        setTimeout(() => URL.revokeObjectURL(link.href), 60000);
         downloadResult.textContent = "Downloaded the latest copy of that profile.";
       } catch (error) {
-        downloadResult.textContent = unreachable;
+        showActionUnreachable(downloadResult);
       }
     });
   </script>
