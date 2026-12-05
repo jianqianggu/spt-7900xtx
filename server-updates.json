@@ -1,10 +1,19 @@
 {
-  "packVersion": "2026-11-28.2",
+  "packVersion": "2026-12-05.1",
   "sptVersion": "4.1.6",
   "eftVersion": "0.16.9.5.40743",
   "fikaClientVersion": "2.4.6",
-  "serverName": "7900XTX SPT 4.1.6 (Pack 2026-11-28.2)",
+  "serverName": "7900XTX SPT 4.1.6 (Pack 2026-12-05.1)",
   "updates": [
+    {
+      "id": "2026-12-05-friends-mod-pack",
+      "date": "2026-12-05",
+      "packVersion": "2026-12-05.1",
+      "breaking": true,
+      "title": "Server mod set replaced with the shared friends pack",
+      "summary": "The server now runs only the shared friends mod set: Fika 2.4.6, SAIN 4.5.1, BigBrain 1.5.0, Waypoints 1.9.0, Questing Bots 1.2.0, Looting Bots 1.8.1, Dynamic Maps 1.3.0, Borkel's Realistic NVG, Auto Deposit 6.0.0, Live Flea Prices 2.1.0, and Ref-Friendly Quests 2.1.0. WTT, Epic's All In One, SVM, and the extra client QoL mods were removed.",
+      "action": "Remove every client plugin that is not in this pack, then extract client-mods.zip (Pack 2026-12-05.1) into your SPT folder. Profiles keep their progress; items from removed mods are stripped on load."
+    },
     {
       "id": "2026-11-28-full-mod-audit-updates",
       "date": "2026-11-28",
@@ -52,30 +61,12 @@
       { "name": "Questing Bots", "version": "1.2.0", "guid": "com.danw.questingbots" },
       { "name": "Questing Bots Fika Sync", "version": "1.2.0", "guid": "com.danw.questingbotsfikasync" },
       { "name": "Looting Bots", "version": "1.8.1", "guid": "me.skwizzy.lootingbots" },
-      { "name": "Acid's Bot Placement System", "version": "2.1.0", "guid": "com.acidphantasm.botplacementsystem" },
-      { "name": "WTT Armory", "version": "3.0.0", "guid": "com.wtt.armory" },
-      { "name": "WTT Content Backport", "version": "2.0.7", "guid": "com.wtt.contentbackport" },
-      { "name": "WTT Client Common Lib", "version": "3.0.8", "guid": "com.wtt.commonlib" },
-      { "name": "ProjectRefresh (Epic's AIO 5.0.4 Shaders)", "version": "1.0.0", "guid": "com.epicrangetime.projectrefresh" },
-      { "name": "Barter Item Stacks", "version": "1.4.3", "guid": "com.slpf.barteritemsstacks" },
-      { "name": "Gilded Key Storage", "version": "2.1.1", "guid": "xyz.drakia.gildedkeystorage" }
+      { "name": "Dynamic Maps", "version": "1.3.0", "guid": "com.mpstark.dynamicmaps" },
+      { "name": "Borkel's Realistic NVG", "version": "3.0.3", "guid": "com.borkel.nvgmasks" },
+      { "name": "Auto Deposit", "version": "6.0.0", "guid": "Tyfon.AutoDeposit" }
     ],
     "optional": [
-      { "name": "Dynamic Maps", "version": "1.3.0", "guid": "com.mpstark.dynamicmaps" },
-      { "name": "Borkel's Realistic NVG", "version": "3.0.4", "guid": "com.borkel.nvgmasks" },
-      { "name": "UI Fixes", "version": "6.0.4", "guid": "com.tyfon.uifixes" },
-      { "name": "Weapon Customizer", "version": "4.0.0", "guid": "com.tyfon.weaponcustomizer" },
-      { "name": "Amand's Sense", "version": "3.1.0", "guid": "xyz.drakia.Sense" },
-      { "name": "Battle Ambience", "version": "2.4.0", "guid": "com.pein.battleambience" },
-      { "name": "Menu Overhaul", "version": "1.3.0", "guid": "com.moxopixel.menuoverhaul" },
-      { "name": "Hitmarker", "version": "4.1.0", "guid": "com.jvsup.hitmarker" },
-      { "name": "Quest Tracker", "version": "1.7.0", "guid": "xyz.drakia.questtracker" },
-      { "name": "Time and Weather Changer", "version": "2.7.0", "guid": "com.samswat.timeweatherchanger" },
-      { "name": "Skipper", "version": "1.1.5", "guid": "com.terkoiz.skipper" },
-      { "name": "Let Me Right Click", "version": "1.1.1", "guid": "com.lacyway.lmrc" },
-      { "name": "Plant Time Modifier", "version": "1.5.0", "guid": "com.utjan.PlantTimeModifier" },
-      { "name": "Trader Scrolling", "version": "4.1.0", "guid": "com.kaeno.TraderScrolling" },
-      { "name": "Change Version Label", "version": "1.1.0", "guid": "7Bpencil.ChangeVersionLabel" }
+      { "name": "BepInEx Configuration Manager (installed by SPT)", "version": "4.1.6", "guid": "com.bepis.bepinex.configurationmanager" }
     ]
   }
 }
