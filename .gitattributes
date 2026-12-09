@@ -1,0 +1,4 @@
+# Keep Linux scripts and configs LF everywhere (core.autocrlf would turn them CRLF on Windows).
+*.sh text eol=lf
+headless/** text eol=lf
+deploy/*.d/** text eol=lf

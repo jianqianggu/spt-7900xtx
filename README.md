@@ -10,7 +10,10 @@ The game install, profiles, certificates, and server configs are not in this rep
 - `server-updates.json` — public changelog, breaking-change banner data, mod pack revision tag, and required vs. optional client mod GUID list.
 - `scripts/profile_import.py` — profile validation, headless-profile exclusion, and atomic save with automatic `.backups/` on replace.
 - `scripts/profile_upload_server.py` — Tailscale/LAN HTTPS service for `/status`, `/manifest`, `/server-updates.json`, `/usernames`, `/import` (blocked during active raids), `/download`, and `/client-mods.zip`.
-- `deploy/` — systemd user unit templates.
+- `deploy/` — systemd user unit templates, plus the profile service override that allows the Hamachi page address.
+- `headless/` — the Fika headless start script (headless profile id left out) and `install.sh`, which fills it in and creates the Docker container.
+- `windows/` — the Windows PC's Hamachi forwarder (TCP 6969, TCP 6970, UDP 25565 to the server).
+- `REBUILD.md` — how to set the whole thing up again, including the config values that are not committed.
 
 ## Publishing a breaking change
 

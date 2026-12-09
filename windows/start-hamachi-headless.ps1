@@ -1,0 +1,115 @@
+# Lets Hamachi friends play raids on the Fika headless on the 7900XTX.
+# Right-click this file and choose "Run with PowerShell". Leave the window open while you play.
+#
+# Forwards this PC's Hamachi address to the 7900XTX:
+#   TCP 6969  -> SPT server
+#   TCP 6970  -> profile upload/download page
+#   UDP 25565 -> Fika headless raid port. The headless's Force IP is this PC's Hamachi address,
+#                so raid clients send their UDP here.
+#
+# While this runs, EFT on this PC cannot host a raid (it needs UDP 25565 too). Joining the
+# headless's raids from this PC is fine. To host from this PC, close this window first.
+
+$ErrorActionPreference = "Stop"
+$DestIp = "192.168.0.12"
+$TcpPort = 6969
+$TcpPort2 = 6970
+$UdpPort = 25565
+
+function Stop-WithMessage($msg) {
+    Write-Host ""
+    Write-Host $msg -ForegroundColor Red
+    Read-Host "Press Enter to close"
+    exit 1
+}
+
+$principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
+if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    Write-Host "Requesting administrator rights so Windows Firewall can allow Hamachi."
+    $arg = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
+    Start-Process -FilePath "powershell.exe" -ArgumentList $arg -Verb RunAs
+    exit
+}
+
+try {
+    $hamachi = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+        Where-Object { $_.InterfaceAlias -eq "Hamachi" -and $_.IPAddress -like "25.*" } |
+        Select-Object -First 1
+    if (-not $hamachi) {
+        Stop-WithMessage "Hamachi is not connected. Open Hamachi, join the network, then run this again."
+    }
+    $listenIp = $hamachi.IPAddress
+    if ($listenIp -ne "25.32.24.81") {
+        Write-Host "Warning: Hamachi address is $listenIp, but the headless's Force IP is 25.32.24.81." -ForegroundColor Yellow
+        Write-Host "Update Force IP in /mnt/fast_models/spt-headless/BepInEx/config/com.fika.core.cfg on the 7900XTX." -ForegroundColor Yellow
+    }
+
+    $python = (Get-Command python -ErrorAction SilentlyContinue).Source
+    if (-not $python) { $python = (Get-Command py -ErrorAction SilentlyContinue).Source }
+    if (-not $python) { Stop-WithMessage "Python was not found on PATH." }
+    $forwarder = Join-Path $PSScriptRoot "hamachi-forward.py"
+    if (-not (Test-Path $forwarder)) { Stop-WithMessage "Missing $forwarder" }
+
+    # A local SPT server would answer friends instead of the 7900XTX, which is where the headless lives.
+    if (Get-Process -Name "SPT.Server" -ErrorAction SilentlyContinue) {
+        Stop-WithMessage ("The local SPT server (SPT_Runtime\SPT.Server.exe) is running on this PC.`n" +
+            "Close it first. The headless only exists on the 7900XTX server.")
+    }
+
+    # Replace a forwarder that is already running so the ports are free.
+    $old = Get-CimInstance Win32_Process -Filter "Name like 'python%' or Name = 'py.exe'" |
+        Where-Object { $_.CommandLine -like "*hamachi-forward.py*" }
+    foreach ($p in $old) {
+        Write-Host "Stopping the forwarder that is already running (pid $($p.ProcessId))."
+        Stop-Process -Id $p.ProcessId -Force
+    }
+    if ($old) { Start-Sleep -Seconds 1 }
+
+    $udpOwners = Get-NetUDPEndpoint -LocalPort $UdpPort -ErrorAction SilentlyContinue |
+        Where-Object { $_.LocalAddress -in @($listenIp, "0.0.0.0") } |
+        ForEach-Object { (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName } |
+        Sort-Object -Unique
+    if ($udpOwners) {
+        Stop-WithMessage ("UDP $UdpPort on $listenIp is in use by: $($udpOwners -join ', ').`n" +
+            "If that is EscapeFromTarkov, it is hosting a raid. Finish the raid and close EFT, then run this again.")
+    }
+    foreach ($port in @($TcpPort, $TcpPort2)) {
+        $tcpOwners = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue |
+            Where-Object { $_.LocalAddress -in @($listenIp, "0.0.0.0") } |
+            ForEach-Object { (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName } |
+            Sort-Object -Unique
+        if ($tcpOwners) {
+            Stop-WithMessage "TCP $port on $listenIp is in use by: $($tcpOwners -join ', '). Close it, then run this again."
+        }
+    }
+
+    function Ensure-Rule($name, $protocol, $port) {
+        Get-NetFirewallRule -DisplayName $name -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+        New-NetFirewallRule -DisplayName $name -Direction Inbound -Action Allow -Profile Any `
+            -InterfaceAlias "Hamachi" -Protocol $protocol -LocalPort $port | Out-Null
+    }
+    Ensure-Rule "SPT Hamachi TCP $TcpPort" "TCP" $TcpPort
+    Ensure-Rule "SPT Hamachi TCP $TcpPort2" "TCP" $TcpPort2
+    Ensure-Rule "SPT Hamachi UDP $UdpPort" "UDP" $UdpPort
+    Write-Host "Windows Firewall allows Hamachi TCP $TcpPort, TCP $TcpPort2 and UDP $UdpPort."
+
+    Write-Host ""
+    Write-Host "Checking the headless on $DestIp..."
+    & $python $forwarder --dest-ip $DestIp --check-headless
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "The headless is not available yet. Forwarding anyway; it registers once it reaches the menu." -ForegroundColor Yellow
+    }
+} catch {
+    Stop-WithMessage "Setup failed: $_"
+}
+
+Write-Host ""
+Write-Host "Friends on Hamachi connect the SPT launcher to: https://${listenIp}:$TcpPort"
+Write-Host "On this PC, point the SPT launcher at: https://${DestIp}:$TcpPort"
+Write-Host "Profile upload/download page for friends: https://${listenIp}:$TcpPort2/ (accept the certificate warning once)"
+Write-Host "Raids: choose the headless as host. Raid UDP goes ${listenIp}:$UdpPort -> ${DestIp}:$UdpPort."
+Write-Host "If a friend cannot connect, in Hamachi right-click the network, open Settings, and allow all traffic."
+Write-Host ""
+Write-Host "Forwarding. Leave this window open. Press Ctrl+C to stop."
+& $python $forwarder --listen-ip $listenIp --dest-ip $DestIp --tcp-port $TcpPort --extra-tcp-port $TcpPort2 --udp-port $UdpPort
+Read-Host "Forwarder stopped. Press Enter to close"
